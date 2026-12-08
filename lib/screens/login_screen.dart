@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'signup_screen.dart';
 
@@ -12,11 +11,8 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  final TextEditingController _emailController =
-      TextEditingController();
-
-  final TextEditingController _passwordController =
-      TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
   bool _rememberMe = true;
@@ -29,6 +25,14 @@ class _LoginScreenState extends State<LoginScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  void _openSignupScreen() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const SignupScreen(),
+      ),
+    );
   }
 
   void _login() {
@@ -45,7 +49,6 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F9FF),
-
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -184,12 +187,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ).copyWith(
                             suffixIcon: IconButton(
                               onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => const SignupScreen(),
-                                  ),
-                                );
+                                setState(() {
+                                  _obscurePassword = !_obscurePassword;
+                                });
                               },
                               icon: Icon(
                                 _obscurePassword
@@ -214,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                         const SizedBox(height: 12),
 
-                        // Remember me and forgot password
+                        // Remember me row
                         Row(
                           children: [
                             Checkbox(
@@ -226,32 +226,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 });
                               },
                             ),
-
                             const Text(
                               'Remember me',
                               style: TextStyle(fontSize: 12),
-                            ),
-
-                            const Spacer(),
-
-                            TextButton(
-                              onPressed: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Forgot password feature coming soon.',
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: const Text(
-                                'Forgot Password?',
-                                style: TextStyle(
-                                  color: primaryBlue,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
                             ),
                           ],
                         ),
@@ -283,7 +260,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                         const SizedBox(height: 28),
 
-                        // Signup navigation placeholder
+                        // Bottom Sign Up link
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -294,17 +271,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                 fontSize: 13,
                               ),
                             ),
-
                             TextButton(
-                              onPressed: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Signup screen will be connected next.',
-                                    ),
-                                  ),
-                                );
-                              },
+                              onPressed: _openSignupScreen,
                               child: const Text(
                                 'Sign Up',
                                 style: TextStyle(

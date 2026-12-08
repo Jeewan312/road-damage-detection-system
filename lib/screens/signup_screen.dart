@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'login_screen.dart';
 
@@ -12,20 +11,12 @@ class SignupScreen extends StatefulWidget {
 class _SignupScreenState extends State<SignupScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  final TextEditingController _nameController =
-  TextEditingController();
-
-  final TextEditingController _emailController =
-  TextEditingController();
-
-  final TextEditingController _phoneController =
-  TextEditingController();
-
-  final TextEditingController _passwordController =
-  TextEditingController();
-
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
-  TextEditingController();
+      TextEditingController();
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
@@ -44,7 +35,7 @@ class _SignupScreenState extends State<SignupScreen> {
     super.dispose();
   }
 
-  void _createAccount() {
+  void _register() {
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -67,11 +58,23 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
+  void _goToLogin() {
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const LoginScreen(),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F9FF),
-
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -82,8 +85,8 @@ class _SignupScreenState extends State<SignupScreen> {
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 25,
-                    vertical: 12,
+                    horizontal: 24,
+                    vertical: 8,
                   ),
                   child: Form(
                     key: _formKey,
@@ -94,68 +97,67 @@ class _SignupScreenState extends State<SignupScreen> {
                         Align(
                           alignment: Alignment.centerLeft,
                           child: IconButton(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
                             onPressed: () {
                               Navigator.pop(context);
                             },
                             icon: const Icon(
                               Icons.arrow_back_ios_new_rounded,
                               color: darkBlue,
+                              size: 20,
                             ),
                           ),
                         ),
 
-                        const SizedBox(height: 5),
-
                         // Logo
                         const Icon(
                           Icons.landscape_rounded,
-                          size: 65,
+                          size: 48,
                           color: primaryBlue,
                         ),
 
-                        const SizedBox(height: 5),
+                        const SizedBox(height: 2),
 
                         const Text(
                           'RoadFix',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 31,
+                            fontSize: 28,
                             fontWeight: FontWeight.w900,
                             color: primaryBlue,
                           ),
                         ),
 
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 10),
 
                         // Heading
                         const Text(
                           'Create Account',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 26,
+                            fontSize: 23,
                             fontWeight: FontWeight.bold,
                             color: darkBlue,
                           ),
                         ),
 
-                        const SizedBox(height: 7),
+                        const SizedBox(height: 4),
 
                         const Text(
                           'Join us to help build safer roads in Nepal.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 12,
                             color: Colors.black54,
                           ),
                         ),
 
-                        const SizedBox(height: 27),
+                        const SizedBox(height: 16),
 
                         // Full Name
                         _buildLabel('Full Name'),
-
-                        const SizedBox(height: 8),
-
+                        const SizedBox(height: 5),
                         TextFormField(
                           controller: _nameController,
                           keyboardType: TextInputType.name,
@@ -177,13 +179,11 @@ class _SignupScreenState extends State<SignupScreen> {
                           },
                         ),
 
-                        const SizedBox(height: 17),
+                        const SizedBox(height: 11),
 
                         // Email
                         _buildLabel('Email Address'),
-
-                        const SizedBox(height: 8),
-
+                        const SizedBox(height: 5),
                         TextFormField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
@@ -206,13 +206,11 @@ class _SignupScreenState extends State<SignupScreen> {
                           },
                         ),
 
-                        const SizedBox(height: 17),
+                        const SizedBox(height: 11),
 
                         // Phone
                         _buildLabel('Phone Number'),
-
-                        const SizedBox(height: 8),
-
+                        const SizedBox(height: 5),
                         TextFormField(
                           controller: _phoneController,
                           keyboardType: TextInputType.phone,
@@ -234,13 +232,11 @@ class _SignupScreenState extends State<SignupScreen> {
                           },
                         ),
 
-                        const SizedBox(height: 17),
+                        const SizedBox(height: 11),
 
                         // Password
                         _buildLabel('Password'),
-
-                        const SizedBox(height: 8),
-
+                        const SizedBox(height: 5),
                         TextFormField(
                           controller: _passwordController,
                           obscureText: _obscurePassword,
@@ -250,17 +246,15 @@ class _SignupScreenState extends State<SignupScreen> {
                           ).copyWith(
                             suffixIcon: IconButton(
                               onPressed: () {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => const SignupScreen(),
-    ),
-  );
-},
+                                setState(() {
+                                  _obscurePassword = !_obscurePassword;
+                                });
+                              },
                               icon: Icon(
                                 _obscurePassword
                                     ? Icons.visibility_off_outlined
                                     : Icons.visibility_outlined,
+                                color: Colors.grey,
                               ),
                             ),
                           ),
@@ -277,13 +271,11 @@ class _SignupScreenState extends State<SignupScreen> {
                           },
                         ),
 
-                        const SizedBox(height: 17),
+                        const SizedBox(height: 11),
 
                         // Confirm Password
                         _buildLabel('Confirm Password'),
-
-                        const SizedBox(height: 8),
-
+                        const SizedBox(height: 5),
                         TextFormField(
                           controller: _confirmPasswordController,
                           obscureText: _obscureConfirmPassword,
@@ -295,13 +287,14 @@ class _SignupScreenState extends State<SignupScreen> {
                               onPressed: () {
                                 setState(() {
                                   _obscureConfirmPassword =
-                                  !_obscureConfirmPassword;
+                                      !_obscureConfirmPassword;
                                 });
                               },
                               icon: Icon(
                                 _obscureConfirmPassword
                                     ? Icons.visibility_off_outlined
                                     : Icons.visibility_outlined,
+                                color: Colors.grey,
                               ),
                             ),
                           ),
@@ -318,7 +311,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           },
                         ),
 
-                        const SizedBox(height: 15),
+                        const SizedBox(height: 8),
 
                         // Terms and Conditions
                         Row(
@@ -327,17 +320,17 @@ class _SignupScreenState extends State<SignupScreen> {
                             Checkbox(
                               value: _acceptTerms,
                               activeColor: primaryBlue,
+                              visualDensity: VisualDensity.compact,
                               onChanged: (value) {
                                 setState(() {
                                   _acceptTerms = value ?? false;
                                 });
                               },
                             ),
-
                             const Expanded(
                               child: Text(
                                 'I agree to the Terms and Conditions '
-                                    'and Privacy Policy.',
+                                'and Privacy Policy.',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Colors.black87,
@@ -347,13 +340,13 @@ class _SignupScreenState extends State<SignupScreen> {
                           ],
                         ),
 
-                        const SizedBox(height: 15),
+                        const SizedBox(height: 10),
 
-                        // Create Account Button
+                        // Register Button
                         SizedBox(
-                          height: 54,
+                          height: 52,
                           child: ElevatedButton(
-                            onPressed: _createAccount,
+                            onPressed: _register,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: primaryBlue,
                               foregroundColor: Colors.white,
@@ -363,7 +356,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               ),
                             ),
                             child: const Text(
-                              'Create Account',
+                              'Register',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
@@ -372,42 +365,41 @@ class _SignupScreenState extends State<SignupScreen> {
                           ),
                         ),
 
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 10),
 
-                        // Login Navigation
+                        // Get back to Login Navigation
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             const Text(
-                              'Already have an account?',
+                              'Already have an account? ',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.black54,
                               ),
                             ),
-
                             TextButton(
-                              onPressed: () {
-                                Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                    const LoginScreen(),
-                                  ),
-                                );
-                              },
+                              onPressed: _goToLogin,
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 4,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
                               child: const Text(
                                 'Login',
                                 style: TextStyle(
-                                  fontWeight: FontWeight.bold,
                                   color: primaryBlue,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ),
                           ],
                         ),
 
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 6),
 
                         const Text(
                           'RoadFix | Safer Roads, A Better Nepal',
@@ -418,7 +410,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           ),
                         ),
 
-                        const SizedBox(height: 15),
+                        const SizedBox(height: 8),
                       ],
                     ),
                   ),
@@ -431,19 +423,17 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
-  // Reusable Label
   Widget _buildLabel(String label) {
     return Text(
       label,
       style: const TextStyle(
-        fontSize: 14,
+        fontSize: 13,
         fontWeight: FontWeight.w600,
         color: darkBlue,
       ),
     );
   }
 
-  // Reusable Input Decoration
   InputDecoration _inputDecoration({
     required String hint,
     required IconData icon,
@@ -453,13 +443,13 @@ class _SignupScreenState extends State<SignupScreen> {
       prefixIcon: Icon(
         icon,
         color: primaryBlue,
-        size: 21,
+        size: 20,
       ),
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(
-        horizontal: 15,
-        vertical: 17,
+        horizontal: 14,
+        vertical: 12,
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
@@ -477,6 +467,19 @@ class _SignupScreenState extends State<SignupScreen> {
         borderRadius: BorderRadius.circular(13),
         borderSide: const BorderSide(
           color: primaryBlue,
+          width: 1.5,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(13),
+        borderSide: const BorderSide(
+          color: Colors.red,
+        ),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(13),
+        borderSide: const BorderSide(
+          color: Colors.red,
           width: 1.5,
         ),
       ),
