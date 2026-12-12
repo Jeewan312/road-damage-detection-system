@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "56335872598",
+    "project_id": "road-detection-system",
+    "storage_bucket": "road-detection-system.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:56335872598:android:fec721d52a930ac4a1c1f7",
+        "android_client_info": {
+          "package_name": "com.example.road_detection_system"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "56335872598-2cbi0icd4oda9ie5om0q6egnu0jcr4sn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDCZReykUoYOCeWFcoT34VgIXFTuAqwGFs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "56335872598-2cbi0icd4oda9ie5om0q6egnu0jcr4sn.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
