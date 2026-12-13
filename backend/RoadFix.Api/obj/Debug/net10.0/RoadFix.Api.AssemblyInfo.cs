@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("RoadFix.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+84e582a7fac7260fc389e499876766b422591514")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7b54924edae8f1d22e6772554860909c4f0769f3")]
 [assembly: System.Reflection.AssemblyProductAttribute("RoadFix.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("RoadFix.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

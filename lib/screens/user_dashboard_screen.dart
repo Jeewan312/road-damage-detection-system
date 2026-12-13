@@ -1,5 +1,13 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+
+import '../models/damage_report.dart';
+import '../services/camera_service.dart';
+import '../services/detection_service.dart';
+import '../services/location_service.dart';
+import '../services/report_service.dart';
+import '../widgets/report_detail_sheet.dart';
 import 'login_screen.dart';
+import 'map_screen.dart';
 
 class UserDashboardScreen extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -25,6 +33,12 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
   String get _email => (widget.user['email'] ?? '').toString();
   String get _phoneNumber => (widget.user['phoneNumber'] ?? '').toString();
 
+  @override
+  void initState() {
+    super.initState();
+    ReportService.load();
+  }
+
   void _logout() {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -37,6 +51,235 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
       SnackBar(content: Text('$feature screen will be connected next.')),
     );
   }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  // ---------------------------------------------------------------------
+  // SCAN ROAD FLOW: photo -> location -> detection -> confirm -> save
+  // ---------------------------------------------------------------------
+
+  void _showLoading(String message) {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(width: 18),
+              Expanded(child: Text(message)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _hideLoading() {
+    Navigator.of(context, rootNavigator: true).pop();
+  }
+
+  Future<String?> _chooseSource() {
+    return showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_rounded, color: primaryBlue),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.pop(ctx, 'camera'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded,
+                  color: primaryBlue),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(ctx, 'gallery'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _scanRoad() async {
+    final source = await _chooseSource();
+    if (source == null || !mounted) return;
+
+    String? imagePath;
+    try {
+      imagePath = source == 'camera'
+          ? await CameraService.takePhoto()
+          : await CameraService.pickFromGallery();
+    } catch (_) {
+      if (mounted) _showMessage('Could not open the camera or gallery.');
+      return;
+    }
+    if (imagePath == null || !mounted) return;
+
+    _showLoading('Analysing road photo...');
+    LocationResult location;
+    DetectionResult detection;
+    try {
+      location = await LocationService.getCurrent();
+      detection = await DetectionService.analyze(imagePath);
+    } catch (_) {
+      if (mounted) {
+        _hideLoading();
+        _showMessage('Something went wrong. Please try again.');
+      }
+      return;
+    }
+    if (!mounted) return;
+    _hideLoading();
+
+    if (!location.ok) {
+      _showMessage(location.error ?? 'Could not get your location.');
+      return;
+    }
+
+    final confirmed = await _confirmReport(
+      imagePath: imagePath,
+      detection: detection,
+      latitude: location.latitude!,
+      longitude: location.longitude!,
+    );
+    if (confirmed != true || !mounted) return;
+
+    await ReportService.add(
+      DamageReport(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        imagePath: imagePath,
+        latitude: location.latitude!,
+        longitude: location.longitude!,
+        damageType: detection.damageType,
+        confidence: detection.confidence,
+        severity: detection.severity,
+        createdAt: DateTime.now(),
+      ),
+    );
+
+    if (!mounted) return;
+    _showMessage('Report saved.');
+    setState(() => _selectedIndex = 1);
+  }
+
+  Future<bool?> _confirmReport({
+    required String imagePath,
+    required DetectionResult detection,
+    required double latitude,
+    required double longitude,
+  }) {
+    return showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Detection result',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: darkBlue,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: reportImage(imagePath, height: 190),
+              ),
+              const SizedBox(height: 12),
+              if (detection.isDemo)
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  margin: const EdgeInsets.only(bottom: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF4D6),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Text(
+                    'Demo result: the YOLO model is not connected yet, '
+                    'so this damage type is only test data.',
+                    style: TextStyle(fontSize: 12, color: Colors.black87),
+                  ),
+                ),
+              detailRow('Damage', detection.damageType),
+              detailRow('Severity', detection.severity),
+              detailRow(
+                'Confidence',
+                '${(detection.confidence * 100).toStringAsFixed(0)}%',
+              ),
+              detailRow(
+                'Location',
+                '${latitude.toStringAsFixed(5)}, '
+                    '${longitude.toStringAsFixed(5)}',
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(46),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                      child: const Text('Discard'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: primaryBlue,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(46),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                      child: const Text('Save report'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------
+  // MAIN BUILD
+  // ---------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -103,14 +346,16 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     );
   }
 
-  // -------------------- TAB 0: HOME / DASHBOARD --------------------
+  // ---------------------------------------------------------------------
+  // HOME TAB
+  // ---------------------------------------------------------------------
+
   Widget _buildHomeTab() {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Greeting strip
           Text(
             'Welcome, $_fullName',
             style: const TextStyle(
@@ -120,8 +365,6 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
             ),
           ),
           const SizedBox(height: 10),
-
-          // Hero Card
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
@@ -164,7 +407,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                   width: double.infinity,
                   height: 46,
                   child: ElevatedButton.icon(
-                    onPressed: () => _showPlaceholder('Detect Road Damage'),
+                    onPressed: _scanRoad,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: primaryBlue,
@@ -186,10 +429,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
               ],
             ),
           ),
-
           const SizedBox(height: 16),
-
-          // 2x2 Action Grid
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
@@ -220,10 +460,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: 18),
-
-          // Quick Links
           const Text(
             'Quick Links',
             style: TextStyle(
@@ -257,7 +494,8 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                       ),
                     ),
                   ),
-                  Icon(Icons.arrow_forward_rounded, color: primaryBlue, size: 20),
+                  Icon(Icons.arrow_forward_rounded,
+                      color: primaryBlue, size: 20),
                 ],
               ),
             ),
@@ -303,29 +541,143 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     );
   }
 
-  // -------------------- TAB 1: MY REPORTS --------------------
+  // ---------------------------------------------------------------------
+  // MY REPORTS TAB
+  // ---------------------------------------------------------------------
+
   Widget _buildMyReportsTab() {
-    return const Center(
-      child: Text(
-        'No road damage reports submitted yet.\nTap "Scan Road" on Home to report one.',
-        textAlign: TextAlign.center,
-        style: TextStyle(color: Colors.black54, fontSize: 14),
+    return ValueListenableBuilder<List<DamageReport>>(
+      valueListenable: ReportService.reports,
+      builder: (context, reports, _) {
+        if (reports.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'No road damage reports submitted yet.\n'
+                'Tap "Scan Road" on Home to report one.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.black54, fontSize: 14),
+              ),
+            ),
+          );
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+          itemCount: reports.length,
+          itemBuilder: (context, index) => _reportCard(reports[index]),
+        );
+      },
+    );
+  }
+
+  Widget _reportCard(DamageReport report) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: Color(0xFFDCE5F2)),
+        ),
+        child: InkWell(
+          onTap: () => showReportDetails(context, report),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: reportImage(report.imagePath, width: 72, height: 72),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        report.damageType,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: darkBlue,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        formatDate(report.createdAt),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.black54,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          severityChip(report.severity),
+                          const SizedBox(width: 8),
+                          Text(
+                            report.status,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.black54,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => _confirmDelete(report),
+                  icon: const Icon(Icons.delete_outline_rounded,
+                      color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  // -------------------- TAB 2: MAP VIEW --------------------
+  Future<void> _confirmDelete(DamageReport report) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete report?'),
+        content: const Text('This report and its photo will be removed.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await ReportService.delete(report.id);
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // MAP TAB
+  // ---------------------------------------------------------------------
+
   Widget _buildMapTab() {
-    return const Center(
-      child: Text(
-        'Kathmandu Road Damage Map\n(Connect Google Maps / OSM widget here)',
-        textAlign: TextAlign.center,
-        style: TextStyle(color: Colors.black54, fontSize: 14),
-      ),
-    );
+    return const MapScreen();
   }
 
-  // -------------------- TAB 3: PROFILE / ACCOUNT --------------------
+  // ---------------------------------------------------------------------
+  // PROFILE TAB
+  // ---------------------------------------------------------------------
+
   Widget _buildProfileTab() {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -408,30 +760,36 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
     required String title,
     required VoidCallback onTap,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: const Color(0xFFDCE5F2)),
-      ),
-      child: ListTile(
-        leading: Icon(icon, color: primaryBlue),
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: darkBlue,
-          ),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(13),
+          side: const BorderSide(color: Color(0xFFDCE5F2)),
         ),
-        trailing: const Icon(Icons.chevron_right_rounded, color: Colors.grey),
-        onTap: onTap,
+        child: ListTile(
+          leading: Icon(icon, color: primaryBlue),
+          title: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: darkBlue,
+            ),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+          onTap: onTap,
+        ),
       ),
     );
   }
 
-  // -------------------- SIDE MENU DRAWER --------------------
+  // ---------------------------------------------------------------------
+  // DRAWER
+  // ---------------------------------------------------------------------
+
   Widget _buildDrawer() {
     return Drawer(
       backgroundColor: Colors.white,
@@ -459,7 +817,8 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.description_outlined, color: primaryBlue),
+              leading:
+                  const Icon(Icons.description_outlined, color: primaryBlue),
               title: const Text('My Reports'),
               onTap: () {
                 Navigator.pop(context);
@@ -467,7 +826,8 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.location_on_outlined, color: primaryBlue),
+              leading:
+                  const Icon(Icons.location_on_outlined, color: primaryBlue),
               title: const Text('Map'),
               onTap: () {
                 Navigator.pop(context);

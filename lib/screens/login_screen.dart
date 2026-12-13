@@ -1,8 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import 'signup_screen.dart';
 import 'user_dashboard_screen.dart';
-
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -16,7 +15,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  final AuthService _authService = AuthService();
 
   bool _obscurePassword = true;
   bool _rememberMe = true;
@@ -40,34 +38,34 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
- Future<void> _login() async {
-  if (!_formKey.currentState!.validate()) {
-    return;
-  }
+  Future<void> _login() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
 
-  setState(() => _isLoading = true);
+    setState(() => _isLoading = true);
 
-  final result = await _authService.login(
-    email: _emailController.text.trim(),
-    password: _passwordController.text,
-  );
-
-  if (!mounted) return;
-  setState(() => _isLoading = false);
-
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(result.message)),
-  );
-
-  if (result.ok && result.user != null) {
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (_) => UserDashboardScreen(user: result.user!),
-      ),
-      (route) => false,
+    final result = await AuthService.login(
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
     );
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result.message)),
+    );
+
+    if (result.ok && result.user != null) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => UserDashboardScreen(user: result.user!),
+        ),
+        (route) => false,
+      );
+    }
   }
-}
 
   @override
   Widget build(BuildContext context) {

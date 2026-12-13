@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import 'login_screen.dart';
 
@@ -18,7 +18,6 @@ class _SignupScreenState extends State<SignupScreen> {
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
-  final AuthService _authService = AuthService();
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
@@ -54,10 +53,8 @@ class _SignupScreenState extends State<SignupScreen> {
 
     setState(() => _isLoading = true);
 
-    final result = await _authService.signUp(
-      fullName: _nameController.text.trim(),
+    final result = await AuthService.register(
       email: _emailController.text.trim(),
-      phoneNumber: _phoneController.text.trim(),
       password: _passwordController.text,
     );
 
@@ -421,11 +418,9 @@ class _SignupScreenState extends State<SignupScreen> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 11,
-                            color: Colors.grey,
+                            color: Colors.black45,
                           ),
                         ),
-
-                        const SizedBox(height: 8),
                       ],
                     ),
                   ),
@@ -438,9 +433,9 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
-  Widget _buildLabel(String label) {
+  Widget _buildLabel(String text) {
     return Text(
-      label,
+      text,
       style: const TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,
@@ -455,48 +450,22 @@ class _SignupScreenState extends State<SignupScreen> {
   }) {
     return InputDecoration(
       hintText: hint,
-      prefixIcon: Icon(
-        icon,
-        color: primaryBlue,
-        size: 20,
-      ),
+      hintStyle: const TextStyle(fontSize: 13, color: Colors.black38),
+      prefixIcon: Icon(icon, color: Colors.black45, size: 20),
       filled: true,
       fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 12,
-      ),
+      contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: Color(0xFFDCE5F2),
-        ),
+        borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: Color(0xFFDCE5F2),
-        ),
+        borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: primaryBlue,
-          width: 1.5,
-        ),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: Colors.red,
-        ),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: Colors.red,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: primaryBlue, width: 1.5),
       ),
     );
   }
